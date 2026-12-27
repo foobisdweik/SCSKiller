@@ -554,7 +554,8 @@ sealed class WarmRun : IWarmRun
             (from, rt, isolated) = (start, rtThreads, isolate);
             _lastLine = false;
             if (_doneSeen.Task.IsCompleted) _doneSeen = new(TaskCreationOptions.RunContinuationsAsynchronously);   // a process's wait for the driver's writes ended, the next one's comes
-            var threads = one ? 1 : passes != null && !passes.IsFast(pass) && o.CarefulThreads > 0 ? o.CarefulThreads : o.Threads;
+            // D3DMetal's cache loses part of what several threads compile at once (measured, CrossOver 27), nothing of one thread's
+            var threads = one || Wine.OnMac && !o.Vulkan ? 1 : passes != null && !passes.IsFast(pass) && o.CarefulThreads > 0 ? o.CarefulThreads : o.Threads;
             var used = threads > 0 ? threads : Math.Max(1, System.Environment.ProcessorCount - 2);   // 0: the proxy's own default
             (single, one, ran) = (threads == 1, false, band > 0 ? Math.Min(band, used) : used);
             List<string> args = [host.WarmPath(workDir), Path.GetFileName(game.ExePath), "--threads", threads.ToString(),

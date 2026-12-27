@@ -4,6 +4,13 @@ All notable changes to the SCSKiller app and command line. Versions follow [Sema
 
 ## [Unreleased]
 
+**Fixed**
+
+- CrossOver on macOS: SCSKiller's window now opens in a bottle without the Segoe UI font.
+- CrossOver on macOS: A compile no longer restarts after every few shaders because of a wrong memory reading.
+- CrossOver on macOS: DirectX compiles now run on one thread, since part of the shaders was lost from D3DMetal's cache with
+  more.
+
 ## [1.4.11] - 2026-12-22
 
 **Fixed**

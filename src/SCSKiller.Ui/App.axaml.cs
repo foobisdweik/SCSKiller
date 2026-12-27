@@ -31,10 +31,11 @@ public partial class App : Application
     /// <summary>A file under Assets\. The assembly is SCSKiller on Windows and SCSKiller.Ui elsewhere.</summary>
     public static Uri Asset(string path) => new($"avares://{typeof(App).Assembly.GetName().Name}/Assets/{path}");
 
-    /// <summary>Selawik has Segoe UI's metrics, so the pages lay out as the WinUI app's do. Glyphs it lacks (≤, ≈) come from the system's fonts.</summary>
+    /// <summary>Selawik has Segoe UI's metrics, so the pages lay out as the WinUI app's do. Glyphs it lacks (≤, ≈) come from the system's fonts.
+    /// Wine has no Segoe UI, and without the default font no window opens.</summary>
     public static AppBuilder WithSelawik(AppBuilder builder) => builder
         .ConfigureFonts(fonts => fonts.AddFontCollection(new EmbeddedFontCollection(new("fonts:Selawik"), Asset("Selawik"))))
-        .With(new FontManagerOptions { DefaultFamilyName = OperatingSystem.IsWindows() ? "Segoe UI" : "fonts:Selawik#Selawik" });
+        .With(new FontManagerOptions { DefaultFamilyName = OperatingSystem.IsWindows() && !Wine.Running ? "Segoe UI" : "fonts:Selawik#Selawik" });
 
     public override void Initialize()
     {
