@@ -358,8 +358,8 @@ public sealed record Evaluation(string Key, EngineInfo? Engine, AntiCheat AntiCh
 /// <summary>%LOCALAPPDATA%\SCSKiller, or the portable build's data\: settings.json, scan.json, dismissed.json + games\&lt;id&gt;\state.json.</summary>
 public sealed class AppStore(string dataDir)
 {
-    /// <summary>%LOCALAPPDATA%\SCSKiller, or data\ beside the portable build's SCSKiller.exe; SCSKILLER_DATA_DIR (tests on
-    /// a PC whose own data must stay untouched) moves either. SCSKiller's uninstall knows only the default folder, so with it
+    /// <summary>%LOCALAPPDATA%\SCSKiller (in CrossOver on macOS <see cref="CrossOverDir"/>), or data\ beside the portable build's SCSKiller.exe;
+    /// SCSKILLER_DATA_DIR (tests on a PC whose own data must stay untouched) moves either. SCSKiller's uninstall knows only the default folder, so with it
     /// moved a recorder goes into a game only with SCSKILLER_TEST_RECORDER=1 too (<see cref="ScsKiller"/>'s install), and the
     /// test takes it out itself. The recorder's key, revocation list and refusals are each copy's own, in its data folder
     /// (<see cref="ScsKiller.RecorderDir"/>).</summary>
@@ -374,7 +374,40 @@ public sealed class AppStore(string dataDir)
     public const string MovedRefusal = "Not available while the data folder is moved.";
 
     static readonly Lazy<string> _defaultDir = new(() =>
-        Resolve(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SCSKiller"), PortableRoot(AppContext.BaseDirectory), out _onOldFolder));
+        PortableRoot(AppContext.BaseDirectory) == null && CrossOverDir() is { } outside ? outside
+        : Resolve(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SCSKiller"), PortableRoot(AppContext.BaseDirectory), out _onOldFolder));
+
+    /// <summary>An installed copy's data folder in CrossOver on macOS, outside the bottle, since the recorder takes no folder a
+    /// game could reach as its own C: drive (admit.h's rec_path): one per bottle, as every bottle's games have the same C:
+    /// paths. Null elsewhere, or when the Mac's folder can't be made through Z:.</summary>
+    static string? CrossOverDir()
+    {
+        if (!Vendors.Wine.OnMac) return null;
+        try
+        {
+            if (MacDataDir(Vendors.Wine.UnixPath(@"C:\"), Environment.GetEnvironmentVariable("WINE_HOST_HOME")) is not { } dir) return null;
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>~/Library/Application Support/SCSKiller/&lt;bottle&gt; as a Z:\ path, for the bottle whose C: drive is
+    /// <paramref name="driveC"/>. The name alone for a bottle in CrossOver's own folder; one elsewhere, or whose name can't be
+    /// a Windows folder's as it is, gets its path's hash too.</summary>
+    internal static string? MacDataDir(string? driveC, string? home)
+    {
+        if (driveC == null || home is not ['/', _, ..]) return null;
+        var end = driveC.TrimEnd('/').LastIndexOf('/');
+        if (end <= 0) return null;
+        home = home.TrimEnd('/');
+        var bottle = driveC[..end];
+        var raw = bottle[(bottle.LastIndexOf('/') + 1)..];
+        var name = string.Concat(raw.Select(c => c < ' ' || "\\/:*?\"<>|".Contains(c) ? '_' : c)).TrimEnd('.', ' ');
+        if (name != raw || bottle != $"{home}/Library/Application Support/CrossOver/Bottles/{raw}")
+            name += "-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(bottle)))[..8];
+        return "Z:" + $"{home}/Library/Application Support/SCSKiller/{name}".Replace('/', '\\');
+    }
 
     static IDisposable? _onOldFolder;   // held for the process's life (Resolve)
 

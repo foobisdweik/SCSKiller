@@ -38,6 +38,27 @@ jobs:
         shell: powershell
         run: ./build/publish.ps1 -NoOodle -Version 1.4.12-internal.${{ github.run_number }}
 
+      # the installer, for CrossOver's "Install Application into Bottle"
+      - name: Setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet tool install vpk --version 1.2.158 --tool-path $env:RUNNER_TEMP/vpk
+          & $env:RUNNER_TEMP/vpk/vpk.exe --skip-updates pack --packId SCSKiller.App --packTitle SCSKiller `
+            --packVersion 1.4.12-internal.${{ github.run_number }} --packDir dist/SCSKiller --mainExe SCSKiller.exe `
+            --channel internal --outputDir dist/setup --icon src/SCSKiller.App/Assets/app.ico
+          Get-ChildItem dist/setup
+          Move-Item dist/setup/*Setup.exe dist/SCSKiller-Setup.exe
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a   # v7.0.1
+        with:
+          name: SCSKiller-Setup
+          path: dist/SCSKiller-Setup.exe
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a   # v7.0.1
         with:
           name: SCSKiller-crossover
