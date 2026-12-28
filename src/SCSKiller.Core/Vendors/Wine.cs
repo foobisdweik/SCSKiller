@@ -10,6 +10,17 @@ public static class Wine
     public static bool Running { get; } = NativeLibrary.TryLoad("ntdll.dll", out var ntdll)
         && (NativeLibrary.TryGetExport(ntdll, "wine_get_version", out _) || OperatingSystem.IsWindows() && BuiltinImage(ntdll, ReadableAt(ntdll)));
 
+    /// <summary>Wine on macOS (CrossOver), as wine_stub.h's wine_on_mac tells it.</summary>
+    public static bool OnMac { get; } = Running && HostSystem() == "Darwin";
+
+    static unsafe string? HostSystem()
+    {
+        if (!NativeLibrary.TryLoad("ntdll.dll", out var nt) || !NativeLibrary.TryGetExport(nt, "wine_get_host_version", out var f)) return null;
+        byte* system = null, release = null;
+        ((delegate* unmanaged[Cdecl]<byte**, byte**, void>)f)(&system, &release);
+        return Marshal.PtrToStringUTF8((nint)system);
+    }
+
     static unsafe bool BuiltinImage(nint image, nuint size)
     {
         var stub = "Wine builtin DLL"u8;

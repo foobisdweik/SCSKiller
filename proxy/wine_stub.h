@@ -1,5 +1,6 @@
 #pragma once
 #include <windows.h>
+#include <string.h>
 
 // Every Wine builtin DLL has this at 0x40, in its DOS stub before the PE header. No Windows DLL does.
 inline bool wine_builtin_image(const void* image, SIZE_T size) {
@@ -26,4 +27,16 @@ inline bool wine_ntdll() {
     const HMODULE nt = GetModuleHandleW(L"ntdll.dll");
     if (!nt) return false;
     return GetProcAddress(nt, "wine_get_version") || wine_builtin_image(nt, readable_at(nt));
+}
+
+// Wine on macOS (CrossOver). False when ntdll hides wine_get_host_version.
+inline bool wine_on_mac() {
+    static const bool mac = [] {
+        const HMODULE nt = GetModuleHandleW(L"ntdll.dll");
+        const auto host = nt ? (void(__cdecl*)(const char**, const char**))GetProcAddress(nt, "wine_get_host_version") : nullptr;
+        const char *system = nullptr, *release = nullptr;
+        if (host) host(&system, &release);
+        return system && !strcmp(system, "Darwin");
+    }();
+    return mac;
 }

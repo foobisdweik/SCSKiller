@@ -2006,10 +2006,13 @@ static double g_mem_stop_mb, g_mem_stop_free;
 static HANDLE g_rt_sem;              // g_rt_threads at a time; nullptr = no limit
 static std::atomic<uint64_t> g_released, g_release_batches;
 
-// the commit charge, as PrivateUsage is on Windows: Wine reports PrivateUsage as 0 and this as the anonymous resident memory
+// the commit charge, as PrivateUsage is on Windows: Wine reports PrivateUsage as 0 and this as the anonymous resident memory.
+// On macOS Wine gives the reserved address space here (measured, CrossOver 27: 44 GB under Rosetta, 510 GB on ARM, for a
+// process that holds 70 MB), so there it's the resident memory.
 static double private_mb() {
     PROCESS_MEMORY_COUNTERS m{sizeof m};
-    return K32GetProcessMemoryInfo(GetCurrentProcess(), &m, sizeof m) ? m.PagefileUsage / 1048576.0 : 0;
+    if (!K32GetProcessMemoryInfo(GetCurrentProcess(), &m, sizeof m)) return 0;
+    return (wine_on_mac() ? m.WorkingSetSize : m.PagefileUsage) / 1048576.0;
 }
 
 #ifdef SCSK_TEST_HOOKS

@@ -258,7 +258,8 @@ public static class Updater
     // a download an AppImage run staged in a shared data folder never installs here; its package is in Velopack's folder, not ours
     static void StandDown()
     {
-        Log(Installation.Kind == InstallKind.Flatpak ? "A Flatpak: its remote updates it, so this copy never checks"
+        Log(Installation.Kind == InstallKind.CrossOver ? "CrossOver on macOS: a new Setup.exe updates it, so this copy never checks"
+            : Installation.Kind == InstallKind.Flatpak ? "A Flatpak: its remote updates it, so this copy never checks"
             : $"A package: {Installation.Manager ?? "its package manager"} updates it, so this copy never checks");
         if (StagedUpdate.Load(DataDir) is { } s) Log($"The staged update to {s.Version} was dropped: this copy doesn't install updates");
         StagedUpdate.Forget(DataDir);

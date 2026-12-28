@@ -134,6 +134,9 @@ public enum InstallKind
     Velopack,
     /// <summary>A Linux AppImage that Velopack's locator found through $APPIMAGE: the updater.</summary>
     AppImage,
+    /// <summary>Velopack's install in CrossOver on macOS, its portable zip too: a new Setup.exe, since the feeds' builds lack
+    /// this one's CrossOver support.</summary>
+    CrossOver,
     /// <summary>A Flatpak: its remote.</summary>
     Flatpak,
     /// <summary>A Linux distribution's package: its package manager.</summary>
@@ -151,11 +154,12 @@ public sealed record Installation(InstallKind Kind, string? Manager = null)
     public bool UpdatesItself => Kind is InstallKind.Velopack or InstallKind.AppImage;
 
     /// <summary>A Flatpak remote or a package manager updates it: the updater never runs.</summary>
-    public bool UpdatedElsewhere => Kind is InstallKind.Flatpak or InstallKind.Package;
+    public bool UpdatedElsewhere => Kind is InstallKind.Flatpak or InstallKind.Package or InstallKind.CrossOver;
 
     /// <summary>The line the app shows in place of its update check; null where the updater runs, or nothing updates.</summary>
     public string? UpdatesFrom => Kind switch
     {
+        InstallKind.CrossOver => "This CrossOver build doesn't update itself. Install a newer CrossOver build over it.",
         InstallKind.Flatpak => "Updates come from your software store.",
         InstallKind.Package => "Updates come from your package manager.",
         _ => null,
@@ -178,7 +182,7 @@ public sealed record Installation(InstallKind Kind, string? Manager = null)
     /// <summary><paramref name="elsewhere"/> (<see cref="Elsewhere"/>), else what Velopack's locator found
     /// (<paramref name="velopack"/>, asked only then): its install on Windows, an AppImage on Linux, or nothing.</summary>
     public static Installation Detect(Installation? elsewhere, bool windows, Func<bool> velopack) =>
-        elsewhere ?? (velopack() ? new(windows ? InstallKind.Velopack : InstallKind.AppImage) : new(InstallKind.NotInstalled));
+        elsewhere ?? (velopack() ? new(!windows ? InstallKind.AppImage : Vendors.Wine.OnMac ? InstallKind.CrossOver : InstallKind.Velopack) : new(InstallKind.NotInstalled));
 
     /// <summary>This process's <see cref="Elsewhere"/>: read before Velopack starts, which it then never does.</summary>
     public static Installation? ThisElsewhere => thisElsewhere.Value;
